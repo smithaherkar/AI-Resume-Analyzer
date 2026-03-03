@@ -14,9 +14,11 @@ public class ResumeController {
     private AnalyzerService analyzerService;
 
     @PostMapping("/analyze")
-    public ResponseEntity<AnalysisResult> analyzeResume(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<AnalysisResult> analyzeResume(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("jobDescription") String jobDescription) { // <-- NEW PARAMETER
         try {
-            AnalysisResult result = analyzerService.analyze(file);
+            AnalysisResult result = analyzerService.analyze(file, jobDescription);
             return ResponseEntity.ok(result);
         } catch (IOException e) {
             e.printStackTrace();
