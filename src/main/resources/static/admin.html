@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Admin Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .dashboard-container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background-color: #f8f9fa; color: #333; font-weight: 600; }
+        tr:hover { background-color: #f1f5f9; }
+        
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; color: white; }
+        .badge-single { background-color: #3498db; }
+        .badge-zip { background-color: #8e44ad; }
+        .badge-fraud { background-color: #e74c3c; animation: pulse 1.5s infinite; }
+        .badge-clean { background-color: #2ecc71; }
+        
+        .score-high { color: #27ae60; font-weight: bold; }
+        .score-low { color: #e74c3c; font-weight: bold; }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+        .nav-btn { display: inline-block; margin-bottom: 20px; padding: 10px 15px; background: #e74c3c; color: white; text-decoration: none; border-radius: 5px; font-weight: bold; cursor: pointer; border: none;}
+        .nav-btn:hover { background: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <button class="nav-btn" onclick="adminLogout()">🚪 Secure Logout</button>
+        <h1>📊 Recruiter Admin Dashboard</h1>
+        <p>Live Database Feed: Viewing all candidate ATS scores, submission types, and fraud alerts.</p>
+
+        <table id="candidatesTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Candidate Name</th>
+                    <th>Email Address</th>
+                    <th>ATS Score</th>
+                    <th>Submission Type</th>
+                    <th>Security Check</th>
+                    <th>Scan Date</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // 1. SECURITY CHECK: Kick them out if they aren't the Admin!
+        window.onload = async function() {
+            const role = localStorage.getItem("userRole");
+            if (role !== "ADMIN") {
+                alert("🚨 UNAUTHORIZED! Only Recruiters can view this page.");
+                window.location.href = "login.html";
+                return;
+            }
+
+            // If they are Admin, fetch the data!
+            try {
+                const response = await fetch('/admin/records');
+                if (response.ok) {
+                    const data = await response.json();
+                    populateTable(data);
+                } else {
+                    alert("Failed to fetch database records.");
+                }
+            } catch (error) {
+                console.error("Error connecting to server:", error);
+            }
+        };
+
+        // 2. LOGOUT FUNCTION
+        function adminLogout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        // 3. TABLE POPULATION ENGINE
+        function populateTable(records) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ""; 
+
+            // Sort records so the newest ones are at the top
+            records.sort((a, b) => b.id - a.id);
+
+            records.forEach(record => {
+                const row = document.createElement('tr');
+
+                const scoreClass = record.finalScore >= 75 ? 'score-high' : 'score-low';
+                
+                const typeBadge = record.submissionType === 'ZIP_BULK' 
+                    ? `<span class="badge badge-zip">📦 BULK ZIP</span>` 
+                    : `<span class="badge badge-single">📄 SINGLE PDF</span>`;
+
+                const fraudBadge = record.fraudAlert 
+                    ? `<span class="badge badge-fraud">🚨 FRAUD DETECTED</span>` 
+                    : `<span class="badge badge-clean">✅ CLEAN</span>`;
+
+                const scanDate = new Date(record.scanDate).toLocaleString();
+
+                // Fallback for old records uploaded before we added names
+                const displayName = record.candidateName ? record.candidateName : "Unknown (Old Record)";
+                const displayEmail = record.candidateEmail ? record.candidateEmail : "N/A";
+
+                row.innerHTML = `
+                    <td>#${record.id}</td>
+                    <td><strong>${displayName}</strong></td>
+                    <td>${displayEmail}</td>
+                    <td class="${scoreClass}">${record.finalScore}%</td>
+                    <td>${typeBadge}</td>
+                    <td>${fraudBadge}</td>
+                    <td>${scanDate}</td>
+                `;
+
+                tbody.appendChild(row);
+            });
+        }
+    </script>
+</body>
+</html>

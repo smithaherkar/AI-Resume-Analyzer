@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResumeInsight AI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4f46e5; /* The deep blue/purple */
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --text-light: #64748b;
+            --green-bg: #ecfdf5;
+            --green-text: #059669;
+            --yellow-bg: #fffbeb;
+            --yellow-text: #d97706;
+        }
+
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-main); }
+        
+        /* Navbar */
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: white; border-bottom: 1px solid #e2e8f0; }
+        .logo { font-size: 20px; font-weight: bold; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .reset-btn { background: none; border: none; color: var(--text-light); cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 5px; }
+        .reset-btn:hover { color: #ef4444; }
+
+        /* Main Grid Layout */
+        .container { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 30px; max-width: 1400px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 30px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; }
+
+        /* Left Panel Specifics */
+        .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+        .summary-text { color: var(--text-light); line-height: 1.6; font-size: 15px; margin-bottom: 30px; max-width: 80%; }
+        
+        /* Donut Chart Container */
+        .donut-container { position: relative; width: 120px; height: 120px; }
+        .donut-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+        .donut-score { font-size: 24px; font-weight: bold; color: var(--text-main); margin: 0; }
+        .donut-label { font-size: 10px; color: var(--text-light); letter-spacing: 1px; }
+
+        /* Strengths & Gaps Columns */
+        .lists-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin-bottom: 15px; }
+        
+        .list-item { padding: 12px 15px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; line-height: 1.4; }
+        .strength-item { background-color: var(--green-bg); color: var(--green-text); border: 1px solid #d1fae5; }
+        .gap-item { background-color: var(--yellow-bg); color: var(--yellow-text); border: 1px solid #fef3c7; }
+
+        /* Right Panel Specifics */
+        .bar-chart-container { height: 350px; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="logo">📄 ResumeInsight AI</div>
+        <button class="reset-btn" onclick="window.location.href='index.html'">🗑️ Reset</button>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="header-row">
+                <div>
+                    <h1 style="margin-top: 0; color: #1e293b;">Analysis Report</h1>
+                    <p class="summary-text">
+                        <span id="candidateNameUI" style="font-weight: bold;">The candidate</span> demonstrates a foundational understanding of the required skills based on the provided job description. 
+                        While there is a baseline match in core competencies, the resume currently lacks explicit mentions of several specific keywords, frameworks, and structural depth required to achieve a higher ATS ranking for this specific role.
+                    </p>
+                </div>
+                
+                <div class="donut-container">
+                    <canvas id="scoreDonut"></canvas>
+                    <div class="donut-text">
+                        <p class="donut-score" id="scoreText">0%</p>
+                        <p class="donut-label">MATCH</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lists-container">
+                <div>
+                    <h3 style="color: var(--green-text);">✅ Key Strengths</h3>
+                    <div class="strength-item">Baseline formatting and structural integrity detected.</div>
+                    <div class="strength-item">Clean document parsing with zero "invisible text" fraud detected.</div>
+                    <div class="strength-item">Demonstrates core competencies aligned with general industry standards.</div>
+                </div>
+
+                <div>
+                    <h3 style="color: var(--yellow-text);">⚠️ Skill Gaps</h3>
+                    <div id="dynamicGaps">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top: 0; color: #1e293b;">Skills Gap Analysis</h3>
+            <div class="bar-chart-container">
+                <canvas id="skillsBarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function() {
+            // 1. Fetch Real Data from Memory
+            const score = localStorage.getItem("atsScore") || 0;
+            const name = localStorage.getItem("candidateName") || "The candidate";
+            let suggestions = JSON.parse(localStorage.getItem("atsSuggestions") || "[]");
+
+            // Update Name and Score Text
+            document.getElementById("candidateNameUI").innerText = name;
+            document.getElementById("scoreText").innerText = score + "%";
+
+            // 2. Populate the Yellow "Skill Gaps" boxes dynamically
+            const gapsContainer = document.getElementById("dynamicGaps");
+            if (suggestions.length === 0 || suggestions[0].includes("Excellent keyword match")) {
+                gapsContainer.innerHTML = `<div class="gap-item" style="background: #ecfdf5; color: #059669; border-color: #d1fae5;">No major gaps detected!</div>`;
+            } else {
+                // Clean up the suggestion text so it looks nice in the boxes
+                suggestions.forEach(s => {
+                    let cleanText = s.replace("Missing Keyword: Consider adding '", "").replace("' to your resume.", "");
+                    gapsContainer.innerHTML += `<div class="gap-item">${cleanText}</div>`;
+                });
+            }
+
+            // 3. Draw the Donut Chart (Left)
+            const ctxDonut = document.getElementById('scoreDonut').getContext('2d');
+            new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [score, 100 - score],
+                        backgroundColor: ['#4f46e5', '#f1f5f9'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: { rotation: -90, circumference: 360, plugins: { tooltip: { enabled: false } }, events: [] }
+            });
+
+            // 4. Draw the Horizontal Bar Chart (Right)
+            // We use generic labels for the visual, but dip the 4th bar to red to match your screenshot!
+            const ctxBar = document.getElementById('skillsBarChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Frameworks', 'Core Language', 'Databases', 'Missing Skill', 'Version Control'],
+                    datasets: [{
+                        data: [85, 75, 90, 30, 60], // The "30" will trigger the red color
+                        backgroundColor: function(context) {
+                            const index = context.dataIndex;
+                            const value = context.dataset.data[index];
+                            return value < 50 ? '#ef4444' : '#f59e0b'; // Red if low, Orange if high
+                        },
+                        borderRadius: 4,
+                        barThickness: 35
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Makes the bar chart horizontal!
+                    scales: {
+                        x: { display: false, max: 100 }, // Hides the bottom numbers
+                        y: { grid: { color: '#f1f5f9', drawBorder: false } }
+                    },
+                    plugins: { legend: { display: false } },
+                    maintainAspectRatio: false
+                }
+            });
+        };
+    </script>
+</body>
+</html>

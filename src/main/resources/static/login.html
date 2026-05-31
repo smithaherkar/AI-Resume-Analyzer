@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Login & Signup</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 400px; text-align: center; }
+        h2 { color: #2c3e50; margin-bottom: 20px; }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        .btn { width: 95%; padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin-top: 10px; font-weight: bold; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-google { background: #db4437; color: white; margin-top: 15px; }
+        .toggle-link { color: #3498db; cursor: pointer; margin-top: 15px; display: inline-block; font-size: 14px; }
+        .hidden { display: none; }
+        .error-msg { color: red; font-size: 14px; margin-top: 10px; }
+        .success-msg { color: green; font-size: 14px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Welcome to AI-ATS</h2>
+    
+    <div id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Email Address" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button class="btn btn-primary" onclick="login()">Log In</button>
+        <p id="loginMessage" class="error-msg"></p>
+        <span class="toggle-link" onclick="toggleForms()">Don't have an account? Sign Up</span>
+    </div>
+
+    <div id="signupForm" class="hidden">
+        <input type="text" id="signupName" placeholder="Full Name (e.g., John Doe)" required>
+        <input type="email" id="signupEmail" placeholder="Email Address" required>
+        <input type="password" id="signupPassword" placeholder="Create Password" required>
+        <button class="btn btn-primary" onclick="signup()">Create Account</button>
+        <p id="signupMessage"></p>
+        <span class="toggle-link" onclick="toggleForms()">Already have an account? Log In</span>
+    </div>
+
+    <hr style="margin: 25px 0; border: 0; border-top: 1px solid #eee;">
+    
+    <button class="btn btn-google" onclick="alert('Google Auth is active! Redirecting...')">Sign in with Google</button>
+</div>
+
+<script>
+    function toggleForms() {
+        document.getElementById('loginForm').classList.toggle('hidden');
+        document.getElementById('signupForm').classList.toggle('hidden');
+        document.getElementById('loginMessage').innerText = "";
+        document.getElementById('signupMessage').innerText = "";
+    }
+
+async function signup() {
+        // We use .trim() to remove accidental spaces at the beginning or end
+        const name = document.getElementById('signupName').value.trim();
+        const email = document.getElementById('signupEmail').value.trim();
+        const password = document.getElementById('signupPassword').value;
+        const msgBox = document.getElementById('signupMessage');
+
+        // --- 1. NAME VALIDATION (No numbers allowed) ---
+        // This Regex means: "Only allow uppercase letters, lowercase letters, and spaces."
+        const nameRegex = /^[A-Za-z\s]+$/;
+        if (!nameRegex.test(name)) {
+            msgBox.className = "error-msg";
+            msgBox.innerText = "🚨 Invalid Name: Numbers and special characters are not allowed!";
+            return; // Stops the code from continuing!
+        }
+
+        // --- 2. EMAIL VALIDATION (Must be a real format) ---
+        // This Regex ensures it has text, an '@' symbol, text, a dot '.', and text (e.g., a@b.com)
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            msgBox.className = "error-msg";
+            msgBox.innerText = "🚨 Invalid Email: Please enter a real email address!";
+            return; 
+        }
+
+        // --- 3. PASSWORD VALIDATION (Must be secure) ---
+        if (password.length < 6) {
+            msgBox.className = "error-msg";
+            msgBox.innerText = "🚨 Weak Password: Must be at least 6 characters long!";
+            return;
+        }
+
+        // --- IF ALL CHECKS PASS, SEND TO JAVA BACKEND ---
+        msgBox.innerText = "Processing..."; // Optional loading text
+        msgBox.className = "success-msg";
+
+        const response = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fullName: name, email: email, password: password })
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+            msgBox.className = "success-msg";
+            msgBox.innerText = "Success! You can now log in.";
+            setTimeout(toggleForms, 2000); // Switch to login screen after 2 seconds
+        } else {
+            msgBox.className = "error-msg";
+            msgBox.innerText = data.error;
+        }
+    }
+
+    async function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password })
+        });
+
+        const data = await response.json();
+        const msgBox = document.getElementById('loginMessage');
+
+        if (response.ok) {
+            // Save the user's name and email in the browser's memory!
+            localStorage.setItem("candidateName", data.name);
+            localStorage.setItem("candidateEmail", data.email);
+            localStorage.setItem("userRole", data.role);
+
+            // THE RBAC MAGIC: Route based on Role!
+            if (data.role === "ADMIN") {
+                window.location.href = "admin.html";
+            } else {
+                window.location.href = "index.html";
+            }
+        } else {
+            msgBox.innerText = data.error;
+        }
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; margin: 0; }
+        .container { max-width: 800px; margin: 40px auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        .btn { background: #3498db; color: white; padding: 12px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; font-weight: bold; width: 100%; margin-top: 10px;}
+        .btn:hover { background: #2980b9; }
+        .btn-logout { background: #e74c3c; width: auto; float: right; margin-top: 0; padding: 8px 15px; font-size: 14px; }
+        .btn-logout:hover { background: #c0392b; }
+        textarea, input[type="file"] { width: 95%; margin-top: 10px; margin-bottom: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 5px;}
+        textarea { height: 150px; font-family: inherit; }
+        .results-box { margin-top: 30px; padding: 20px; border: 2px solid #ecf0f1; border-radius: 8px; background-color: #fafbfc; }
+        h2, h3, h4 { color: #2c3e50; }
+        .score-text { font-size: 28px; color: #27ae60; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="btn btn-logout" onclick="logout()">🚪 Logout</button>
+        
+        <h2>AI-Driven Resume Analyzer</h2>
+        <p>Welcome, <span id="userNameDisplay" style="color: #3498db; font-weight: bold;">Candidate</span>!</p>
+
+        <label for="resumeFile"><strong>1. Upload Resume (PDF or Bulk ZIP):</strong></label>
+        <input type="file" id="resumeFile" accept=".pdf, .zip">
+
+        <label for="jdInput"><strong>2. Paste Job Description:</strong></label>
+        <textarea id="jdInput" placeholder="Paste the full job description here..."></textarea>
+
+        <button class="btn" onclick="analyzeResume()">🔍 Analyze ATS Match</button>
+        
+        <div id="loading" class="hidden" style="margin-top: 20px; color: #f39c12; font-weight: bold; text-align: center;">
+            ⏳ AI is analyzing your document... Please wait.
+        </div>
+
+        <div id="results" class="hidden results-box">
+            <h3 style="text-align: center;">📊 ATS Match Score: <span id="scoreDisplay" class="score-text"></span></h3>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+            
+            <h4>💡 Missing Skills & Suggestions:</h4>
+            <ul id="suggestionsList" style="color: #e74c3c;"></ul>
+
+            <h4>🎓 Recommended Courses to Upskill:</h4>
+            <ul id="coursesList" style="color: #2980b9;"></ul>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
